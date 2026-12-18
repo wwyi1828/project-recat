@@ -234,42 +234,80 @@ const methods = [
   ],
 ];
 function methodGraphic(i) {
-  const tile = (x, y, c = "#8893a2") =>
-    `<rect x="${x - 11}" y="${y - 9}" width="22" height="18" rx="3" fill="${c}"/><path d="M${x - 9} ${y + 6}l7-8 4 4 3-3 5 7Z" fill="#ffffff"/>`;
-  const path = (d) =>
-    '<path d="' +
-    d +
-    '" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" class="flow" pathLength="1"/>';
-  const dot = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4" fill="currentColor"/>';
+  const tile = (x, y, appearsAt, color = "#8893a2", selectedAt) =>
+    `<g data-appear="${appearsAt}"><rect x="${x - 11}" y="${y - 9}" width="22" height="18" rx="3" fill="${color}"${selectedAt === undefined ? "" : ` data-select="${selectedAt}"`}/><path d="M${x - 9} ${y + 6}l7-8 4 4 3-3 5 7Z" fill="#ffffff"/></g>`;
+  const path = (d, start, duration, color = "currentColor", width = 2.5, repeat = 1) =>
+    `<path d="${d}" stroke="${color}" fill="none" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" data-trace="${start},${duration},${repeat}"/>`;
+  const dot = (x, y, appearsAt = 0) =>
+    `<circle cx="${x}" cy="${y}" r="4" fill="currentColor" data-appear="${appearsAt}"/>`;
   let art = "";
-  if (i === 0 || i === 2) {
+  if (i === 0) {
+    // Finish every candidate in parallel, then select one.
     art = [15, 42, 69]
       .map((y) => {
-        const cut = i === 2 && y !== 42,
-          x = cut ? 79 : 149;
         return (
-          path("M20 " + y + "H" + x) +
+          path(`M20 ${y}H149`, 0, 950) +
           dot(20, y) +
-          (cut
-            ? path("M72 " + (y - 6) + "l12 12m0-12-12 12")
-            : tile(x, y, y === 42 ? "#ff6200" : "#8893a2"))
+          tile(149, y, 950, y === 42 ? "#ff6200" : "#8893a2", y === 42 ? 1500 : undefined)
         );
       })
       .join("");
-  } else if (i === 1)
-    art = path("M25 42H145M59 36l6 6-6 6m53-12 6 6-6 6") + tile(24, 42) + tile(86, 42) + tile(148, 42);
-  else {
-    // Center the full loop and sampling path together in the 170 × 84 viewBox.
+  } else if (i === 1) {
+    // Each completed image is used to start the next generation.
     art =
-      path("M15 63H150M58 57l7 6-7 6M113 57l7 6-7 6") +
+      tile(24, 42, 0) +
+      path("M35 42H75M59 36l6 6-6 6", 300, 750) +
+      tile(86, 42, 1050) +
+      path("M97 42H137M112 36l6 6-6 6", 1400, 750) +
+      tile(148, 42, 2150);
+  } else if (i === 2) {
+    // Start all trajectories, cut two short, then finish the survivor.
+    art =
+      [15, 42, 69].map((y) => path(`M20 ${y}H79`, 0, 700) + dot(20, y)).join("") +
+      [15, 69].map((y) => path(`M72 ${y - 6}l12 12m0-12-12 12`, 700, 220)).join("") +
+      path("M79 42H149", 950, 750) +
+      tile(149, 42, 1700, "#ff6200");
+  } else {
+    // Pause at the activation, repeat the controller update, then decode once.
+    art =
+      path("M15 63H86M58 57l7 6-7 6", 0, 720) +
       dot(15, 63) +
-      dot(86, 63) +
-      tile(150, 63, "#ff6200") +
-      '<path d="M84 53.9A20 20 0 1 1 100.14 48.14M100.14 39.14v9h9" fill="none" stroke="#ff6200" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      dot(86, 63, 720) +
+      path("M84 53.9A20 20 0 1 1 100.14 48.14v-9v9h9", 850, 460, "#ff6200", 3.5, 3) +
+      path("M86 63H150M113 57l7 6-7 6", 2280, 750) +
+      tile(150, 63, 3030, "#ff6200");
   }
   return '<svg aria-hidden="true" viewBox="0 0 170 84">' + art + "</svg>";
 }
 const choices = all("[data-method]");
+function animateMethodGraphic(button) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const node of all("[data-trace], [data-appear], [data-select]", button)) {
+    node.getAnimations().forEach((animation) => animation.cancel());
+    if (node.dataset.trace) {
+      const [delay, duration, iterations] = node.dataset.trace.split(",").map(Number);
+      node.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        delay,
+        duration,
+        iterations,
+        fill: "backwards",
+        easing: "linear",
+      });
+    } else if (node.dataset.appear !== undefined) {
+      node.animate([{ opacity: 0 }, { opacity: 1 }], {
+        delay: +node.dataset.appear,
+        duration: 220,
+        fill: "backwards",
+      });
+    } else {
+      node.animate([{ fill: "#8893a2" }, { fill: "#ff6200" }], {
+        delay: +node.dataset.select,
+        duration: 250,
+        fill: "backwards",
+      });
+    }
+  }
+}
 // The 20 denoising segments and 30 controller calls use independent clocks.
 let cycleFrame, cycleObserver;
 function showCycle() {
@@ -336,8 +374,17 @@ function showMethod(i) {
 }
 choices.forEach((button, i) => {
   button.insertAdjacentHTML("afterbegin", methodGraphic(i));
-  button.onclick = () => showMethod(i);
+  button.onclick = () => {
+    animateMethodGraphic(button);
+    showMethod(i);
+  };
 });
+new IntersectionObserver(
+  ([entry]) => {
+    if (entry.isIntersecting) choices.forEach(animateMethodGraphic);
+  },
+  { threshold: 0.6 },
+).observe($(".matrix"));
 showMethod(3);
 
 // Both source sheets are 1800 × 2288. Each 178 px sample starts 29 px below its row header.

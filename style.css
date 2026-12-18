@@ -659,18 +659,6 @@ h3 {
 .method-labels span {
   padding-inline: 3px;
 }
-.flow {
-  stroke-dasharray: 1;
-  animation: trace 1.2s ease-out;
-}
-@keyframes trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 .learning {
   border-top: 1px solid var(--line);
   margin-top: 52px;
