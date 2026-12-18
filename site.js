@@ -197,7 +197,7 @@ all("[data-lang]").forEach(
     (btn.onclick = () => {
       if (btn.getAttribute("aria-pressed") === "true") return;
       for (const b of all("[data-lang]")) b.setAttribute("aria-pressed", String(b === btn));
-      video.src = btn.dataset.lang === "zh" ? "assets/recat-zh.mp4?v=cat" : "assets/recat.mp4?v=cat";
+      video.src = btn.dataset.lang === "zh" ? "assets/recat-zh.mp4?v=curves" : "assets/recat.mp4?v=curves";
       playMovie();
     }),
 );
