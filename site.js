@@ -202,190 +202,158 @@ all("[data-lang]").forEach(
     }),
 );
 
-// Each square marks a full image generation in the taxonomy.
-const methods = [
-  [
-    "Best-of-N",
-    "Generate N images independently, score every image, and return the best one. More compute buys more chances to draw a good sample.",
-    "Parallel candidates",
-    "Score all",
-    "Pick one",
-  ],
-  [
-    "ReNO",
-    "Complete a generation, evaluate its reward, and use the gradient to revise the starting noise. The next generation depends on the previous one.",
-    "Generate",
-    "Score & update",
-    "Generate again",
-  ],
-  [
-    "Early pruning",
-    "Start with several trajectories. Stop weak candidates early and finish only the most promising one. Selection stays within the original pool.",
-    "Start many",
-    "Prune",
-    "Finish one",
-  ],
-  [
-    "ReCAT",
-    "Pause denoising once. A lightweight controller updates the same activation K times, then the frozen generator resumes and produces one image.",
-    "Pause once",
-    "K updates",
-    "Resume",
-  ],
-];
-function methodGraphic(i) {
-  const tile = (x, y, appearsAt, color = "#8893a2", selectedAt) =>
-    `<g data-appear="${appearsAt}"><rect x="${x - 11}" y="${y - 9}" width="22" height="18" rx="3" fill="${color}"${selectedAt === undefined ? "" : ` data-select="${selectedAt}"`}/><path d="M${x - 9} ${y + 6}l7-8 4 4 3-3 5 7Z" fill="#ffffff"/></g>`;
-  const path = (d, start, duration, color = "currentColor", width = 2.5, repeat = 1) =>
-    `<path d="${d}" stroke="${color}" fill="none" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" data-trace="${start},${duration},${repeat}"/>`;
-  const dot = (x, y, appearsAt = 0) =>
-    `<circle cx="${x}" cy="${y}" r="4" fill="currentColor" data-appear="${appearsAt}"/>`;
-  let art = "";
-  if (i === 0) {
-    // Finish every candidate in parallel, then select one.
-    art = [15, 42, 69]
-      .map((y) => {
-        return (
-          path(`M20 ${y}H149`, 0, 950) +
-          dot(20, y) +
-          tile(149, y, 950, y === 42 ? "#ff6200" : "#8893a2", y === 42 ? 1500 : undefined)
-        );
-      })
-      .join("");
-  } else if (i === 1) {
-    // Each completed image is used to start the next generation.
-    art =
-      tile(24, 42, 0) +
-      path("M35 42H75M59 36l6 6-6 6", 300, 750) +
-      tile(86, 42, 1050) +
-      path("M97 42H137M112 36l6 6-6 6", 1400, 750) +
-      tile(148, 42, 2150);
-  } else if (i === 2) {
-    // Start all trajectories, cut two short, then finish the survivor.
-    art =
-      [15, 42, 69].map((y) => path(`M20 ${y}H79`, 0, 700) + dot(20, y)).join("") +
-      [15, 69].map((y) => path(`M72 ${y - 6}l12 12m0-12-12 12`, 700, 220)).join("") +
-      path("M79 42H149", 950, 750) +
-      tile(149, 42, 1700, "#ff6200");
-  } else {
-    // Pause at the activation, repeat the controller update, then decode once.
-    art =
-      path("M15 63H86M58 57l7 6-7 6", 0, 720) +
-      dot(15, 63) +
-      dot(86, 63, 720) +
-      path("M84 53.9A20 20 0 1 1 100.14 48.14v-9v9h9", 850, 460, "#ff6200", 3.5, 3) +
-      path("M86 63H150M113 57l7 6-7 6", 2280, 750) +
-      tile(150, 63, 3030, "#ff6200");
+// The matrix and the step counter can enter the viewport separately on mobile.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function playWhenVisible(element, play, stop) {
+  let visible = false;
+  function refresh() {
+    if (visible && !reduceMotion.matches) play();
+    else stop();
   }
-  return '<svg aria-hidden="true" viewBox="0 0 170 84">' + art + "</svg>";
+  reduceMotion.addEventListener("change", refresh);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  }).observe(element);
 }
-const choices = all("[data-method]");
-function animateMethodGraphic(button) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (const node of all("[data-trace], [data-appear], [data-select]", button)) {
-    node.getAnimations().forEach((animation) => animation.cancel());
-    if (node.dataset.trace) {
-      const [delay, duration, iterations] = node.dataset.trace.split(",").map(Number);
-      node.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-        delay,
-        duration,
-        iterations,
-        fill: "backwards",
-        easing: "linear",
-      });
-    } else if (node.dataset.appear !== undefined) {
-      node.animate([{ opacity: 0 }, { opacity: 1 }], {
-        delay: +node.dataset.appear,
-        duration: 220,
-        fill: "backwards",
-      });
-    } else {
-      node.animate([{ fill: "#8893a2" }, { fill: "#ff6200" }], {
-        delay: +node.dataset.select,
-        duration: 250,
-        fill: "backwards",
-      });
+
+function setupMethodFigure() {
+  const pause = 700;
+  const resume = 2800;
+  const finish = 3500;
+  const period = 4900;
+  const matrix = $(".matrix");
+  const cards = all(".method", matrix);
+
+  // Leave a faint track visible while the trajectory advances along it.
+  function track(d, start, end) {
+    return `<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <path d="${d}" opacity=".15"/>
+      <path d="${d}" pathLength="1" stroke-dasharray="1 2" data-trace="${start},${end}"/>
+    </g>`;
+  }
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="currentColor"/>`;
+  const arrow = (x, y, time) =>
+    `<path d="M${x - 6} ${y - 6}l6 6-6 6" fill="none" stroke="currentColor"
+      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-appear="${time}"/>`;
+  const tile = (x, y, time, color = "#8893a2") =>
+    `<g data-appear="${time}">
+      <rect x="${x - 11}" y="${y - 9}" width="22" height="18" rx="3" fill="${color}"/>
+      <path d="M${x - 9} ${y + 6}l7-8 4 4 3-3 5 7Z" fill="white"/>
+    </g>`;
+  function draw(card, art) {
+    card.insertAdjacentHTML("afterbegin", `<svg aria-hidden="true" viewBox="0 0 170 84">${art}</svg>`);
+  }
+
+  // Best-of-N finishes every image before selecting the winner.
+  const rows = [15, 42, 69];
+  draw(
+    cards[0],
+    rows.map((y) => dot(20, y) + track(`M20 ${y}H149`, 0, 2000) + tile(149, y, 2000)).join("") +
+      tile(149, 42, 2800, "#ff6200"),
+  );
+  // ReNO needs each image before starting the next run.
+  draw(
+    cards[1],
+    tile(24, 42, 0) +
+      track("M35 42H75", 300, 1650) +
+      arrow(65, 42, 1300) +
+      tile(86, 42, 1650) +
+      track("M97 42H137", 1900, 3300) +
+      arrow(118, 42, 2600) +
+      tile(148, 42, 3300),
+  );
+  // Early pruning stops two trajectories before finishing the survivor.
+  draw(
+    cards[2],
+    rows.map((y) => dot(20, y) + track(`M20 ${y}H79`, 0, 1150)).join("") +
+      [15, 69]
+        .map(
+          (y) => `<path d="M72 ${y - 6}l12 12m0-12-12 12" stroke="currentColor"
+      stroke-width="2.5" stroke-linecap="round" data-appear="1150"/>`,
+        )
+        .join("") +
+      track("M79 42H149", 1550, 3000) +
+      tile(149, 42, 3000, "#ff6200"),
+  );
+  draw(
+    cards[3],
+    dot(15, 63) +
+      track("M15 63H86", 0, pause) +
+      arrow(65, 63, 490) +
+      `<g data-appear="${pause}">${dot(86, 63)}
+      <path id="controllerLoop" d="M84 49.9A20 20 0 1 1 100.14 44.14v-8v8h8" fill="none"
+        stroke="#ff6200" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>` +
+      track("M86 63H150", resume, finish) +
+      arrow(120, 63, resume + 370) +
+      tile(150, 63, finish, "#ff6200"),
+  );
+
+  // Hold each completed stage until the diagrams restart together.
+  function animate(node, property, from, to, start, end) {
+    node.animate(
+      { [property]: [from, from, to, to], offset: [0, start / period, end / period, 1] },
+      { duration: period, iterations: Infinity },
+    );
+  }
+  const loop = $("#controllerLoop");
+  loop.style.transformOrigin = "86px 30px";
+  function play() {
+    for (const node of all("[data-trace]", matrix)) {
+      const [start, end] = node.dataset.trace.split(",").map(Number);
+      animate(node, "strokeDashoffset", 1, 0, start, end);
     }
+    for (const node of all("[data-appear]", matrix)) {
+      const start = Number(node.dataset.appear);
+      animate(node, "opacity", 0, 1, start, start + 220);
+    }
+    animate(loop, "transform", "rotate(0deg)", "rotate(1080deg)", pause, resume);
   }
+  function stop() {
+    matrix.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+  }
+  playWhenVisible(matrix, play, stop);
 }
-// The 20 denoising segments and 30 controller calls use independent clocks.
-let cycleFrame, cycleObserver;
-function showCycle() {
-  const art = $("#methodArt");
-  art.innerHTML =
-    '<div class="cycle"><div class="row"><span>SANA-1.5</span><span id="clock"></span></div><div class="denoise">' +
-    "<i></i>".repeat(20) +
-    '</div><div class="update"><b id="updates"></b><button id="replayCycle">Run again</button></div></div>';
-  const bars = all(".denoise i", art);
-  const clock = $("#clock"),
-    count = $("#updates"),
-    button = $("#replayCycle");
+setupMethodFigure();
+
+function setupDenoisingCycle() {
+  const clock = $("#clock");
+  const updates = $("#updates");
+  $(".denoise").innerHTML = "<i></i>".repeat(20);
+  const bars = all(".denoise i");
+  let timer;
   function paint(step, k) {
     bars.forEach((bar, i) => bar.classList.toggle("on", i < step));
-    clock.textContent = "Denoising " + step + " / 20";
-    count.textContent = "Controller updates · " + k;
+    clock.textContent = `Denoising ${step} / 20`;
+    updates.textContent = k;
   }
-  function animate() {
-    cancelAnimationFrame(cycleFrame);
-    const start = performance.now();
-    function frame(now) {
-      const elapsed = now - start;
-      const step =
-        elapsed < 650 ? Math.floor(elapsed / 160) : 4 + clamp(Math.floor((elapsed - 3800) / 96), 0, 16);
-      const k = clamp(Math.floor((elapsed - 650) / 100), 0, 30);
+  function restart() {
+    clearTimeout(timer);
+    let step = 0;
+    let k = 0;
+    function advance() {
       paint(step, k);
-      if (step !== 20) cycleFrame = requestAnimationFrame(frame);
+      if (step === 20) {
+        if (!reduceMotion.matches) timer = setTimeout(restart, 2400);
+      } else if (step === 4 && k < 30) {
+        k++;
+        timer = setTimeout(advance, 100);
+      } else {
+        step++;
+        timer = setTimeout(advance, step <= 4 ? 160 : 96);
+      }
     }
-    cycleFrame = requestAnimationFrame(frame);
+    advance();
   }
-  paint(4, 30);
-  button.onclick = animate;
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    cycleObserver = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && entry.target.isConnected) {
-          cycleObserver.disconnect();
-          animate();
-        }
-      },
-      { threshold: 0.7 },
-    );
-    cycleObserver.observe(art.querySelector(".cycle"));
+  function stop() {
+    clearTimeout(timer);
+    paint(4, 30);
   }
+  $("#replayCycle").onclick = restart;
+  playWhenVisible($(".cycle"), restart, stop);
 }
-function showMethod(i) {
-  cycleObserver?.disconnect();
-  cancelAnimationFrame(cycleFrame);
-  const [name, desc, ...labels] = methods[i];
-  choices.forEach((b, n) => b.setAttribute("aria-pressed", String(i === n)));
-  $("#methodName").textContent = name;
-  $("#methodText").textContent = desc;
-  if (i === 3) {
-    showCycle();
-    return;
-  }
-  $("#methodArt").innerHTML =
-    `<svg viewBox="0 0 510 52" aria-hidden="true"><path d="M85 26H425" stroke="#ccd3db" stroke-width="2"/>
- ${labels.map((_, n) => `<circle cx="${85 + 170 * n}" cy="26" r="7" fill="${n === 1 ? "#ff6200" : "currentColor"}"/>`).join("")}
- <circle r="5" fill="currentColor"><animateMotion dur="3s" repeatCount="indefinite" path="M85 26H425"/></circle></svg>
- <div class="method-labels">${labels.map((label) => `<span>${label}</span>`).join("")}</div>`;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-    $("#methodArt animateMotion").parentNode.remove();
-}
-choices.forEach((button, i) => {
-  button.insertAdjacentHTML("afterbegin", methodGraphic(i));
-  button.onclick = () => {
-    animateMethodGraphic(button);
-    showMethod(i);
-  };
-});
-new IntersectionObserver(
-  ([entry]) => {
-    if (entry.isIntersecting) choices.forEach(animateMethodGraphic);
-  },
-  { threshold: 0.6 },
-).observe($(".matrix"));
-showMethod(3);
+setupDenoisingCycle();
 
 // Both source sheets are 1800 × 2288. Each 178 px sample starts 29 px below its row header.
 const steps = $("#steps"),

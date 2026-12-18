@@ -613,51 +613,25 @@ h3 {
   padding: 0 9px;
   color: var(--muted);
 }
-.matrix button {
+.matrix .method {
   font-size: 16px;
   font-weight: 600;
   padding: 20px 8px;
   border: 1px solid var(--line);
   border-radius: 13px;
-  transition: 0.2s;
 }
 .matrix svg {
   width: 80%;
   margin: 0 auto 10px;
   max-width: 162px;
 }
-.matrix button:hover {
-  background: #f6f6f6;
-}
-.matrix button[aria-pressed="true"] {
+.matrix .recat {
   border-color: var(--accent);
   background: var(--peach);
   color: var(--link);
 }
 .explain h3 {
   margin: 15px 0 10px;
-}
-.explain p {
-  min-height: 5em;
-}
-#methodArt {
-  margin-top: 14px;
-  color: var(--link);
-}
-#methodArt svg {
-  width: 100%;
-  height: auto;
-}
-.method-labels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  text-align: center;
-  font-size: clamp(13px, 3.5vw, 16px);
-  line-height: 1.35;
-  text-wrap: balance;
-}
-.method-labels span {
-  padding-inline: 3px;
 }
 .learning {
   border-top: 1px solid var(--line);
@@ -1201,7 +1175,7 @@ dialog::backdrop {
   .matrix b {
     padding: 0 4px;
   }
-  .matrix button {
+  .matrix .method {
     font-size: 14px;
   }
   .unroll {
@@ -1346,9 +1320,6 @@ dialog::backdrop {
   }
   .matrix svg {
     max-width: 132px;
-  }
-  .explain p {
-    min-height: 0;
   }
   .unroll {
     margin-top: 24px;
@@ -1575,7 +1546,7 @@ dialog::backdrop {
   .matrix {
     font-size: 12px;
   }
-  .matrix button {
+  .matrix .method {
     font-size: 13px;
     padding: 14px 3px;
   }
@@ -1743,7 +1714,8 @@ dialog::backdrop {
 .teaser {
   min-width: 0;
 }
-#methodArt .cycle {
+.cycle {
+  margin-top: 14px;
   font-size: 14px;
   background: #f4f5f7;
   padding: 16px 19px;
@@ -1786,6 +1758,7 @@ dialog::backdrop {
   text-underline-offset: 3px;
 }
 .update b {
+  font-variant-numeric: tabular-nums;
   font-weight: 620;
   color: var(--link);
 }
@@ -1834,7 +1807,7 @@ dialog::backdrop {
     flex-wrap: wrap;
     gap: 4px;
   }
-  #methodArt .cycle {
+  .cycle {
     font-size: 13px;
     padding: 13px;
   }
