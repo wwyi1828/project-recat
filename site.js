@@ -48,7 +48,6 @@ const samples = [
   before: "assets/examples/" + slug + "_before.jpg",
   after: "assets/examples/" + slug + "_after.jpg",
 }));
-const featured = samples.slice(0, 5);
 const slider = $(".drag"),
   compare = $("#heroCompare");
 const thumbs = $(".thumbs");
@@ -65,8 +64,8 @@ function splitAt(n) {
 slider.oninput = () => splitAt(+slider.value);
 let heroIndex = 0;
 function showSample(index) {
-  heroIndex = (index + featured.length) % featured.length;
-  const data = featured[heroIndex];
+  heroIndex = (index + samples.length) % samples.length;
+  const data = samples[heroIndex];
   for (const key of ["before", "after"]) {
     const img = $("." + key, compare);
     img.src = data[key];
@@ -75,7 +74,7 @@ function showSample(index) {
   all("button", thumbs).forEach((b, i) => b.setAttribute("aria-pressed", String(i === heroIndex)));
   splitAt(50);
 }
-featured.forEach((data, i) => {
+samples.forEach((data, i) => {
   const button = document.createElement("button");
   button.innerHTML = '<img src="' + data.after + '" alt="">';
   button.title = data.prompt;

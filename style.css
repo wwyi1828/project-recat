@@ -471,11 +471,14 @@ small {
   gap: 10px;
 }
 .thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 56px));
   gap: clamp(10px, 1vw, 16px);
   flex: 1;
+  min-width: 0;
 }
 .thumbs button {
-  width: min(16%, 56px);
+  width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 10px;
@@ -1544,10 +1547,18 @@ dialog::backdrop {
     right: 12px;
   }
   .thumbs {
-    gap: 9px;
+    gap: 10px;
   }
   .thumbs button {
     border-radius: 6px;
+  }
+  .slide-controls > .arrows {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slide-controls > .arrows .round {
+    width: 40px;
+    height: 40px;
   }
   .highlights > div > span {
     font-size: 12px;
@@ -1582,9 +1593,6 @@ dialog::backdrop {
   .watch small,
   .actions .ext {
     display: none;
-  }
-  .thumbs button {
-    width: 15%;
   }
   .bar-actions {
     gap: 4px;
