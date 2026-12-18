@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ReCAT — Test-Time Scaling of Diffusion Models</title>
+    <meta
+      name="description"
+      content="Explore ReCAT, a recurrent controller for refining a diffusion model's hidden state within a single generation. Interactive results, paper, and video."
+    />
+    <meta name="theme-color" content="#fffdfa" />
+    <link rel="icon" href="mark.svg?tabby" />
+    <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/open-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="paper-data.js"></script>
+    <script defer src="site.js"></script>
+  </head>
+  <body id="top">
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 4.3 20 12 6 19.7Z" fill="currentColor" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14" /></symbol>
+      <symbol id="doc" viewBox="0 0 24 24"><path d="M5 2.5h9l5 5v14H5zM14 3v5h5M9 12h6m-6 4h4" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
+      <symbol id="drag" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top"><img src="mark.svg" alt="" width="36" height="36" />ReCAT</a>
+        <nav id="nav" aria-label="Main">
+          <a href="#overview">Overview</a><a href="#method">Method</a><a href="#demo">Interactive demo</a
+          ><a href="#results">Results</a><a href="#gallery">Gallery</a>
+        </nav>
+        <div class="bar-actions">
+          <a
+            class="btn openreview"
+            href="https://openreview.net/forum?id=Wgqx6XoFe1"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            OpenReview<svg class="icon ext" aria-hidden="true"><use href="#external" /></svg></a
+          ><button
+            class="round menu"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="nav"
+          >
+            <svg class="icon" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="overview" class="wrap hero">
+        <div class="intro">
+          <div class="wordmark">
+            <h1>ReCAT</h1>
+            <img class="tabby" src="assets/tabby.svg" alt="" width="128" height="120" />
+          </div>
+          <p class="title">
+            Recurrent Composable Activation Transition for Test-Time Scaling of Diffusion Models
+          </p>
+          <p class="lead">
+            Refine a single hidden state inside a frozen diffusion model. Choose how many updates to run
+            at inference, with no extra denoising steps or reward queries.
+          </p>
+          <div class="authors">
+            <span>Weiyi Wu<sup>1,2</sup></span
+            ><span>Yafei Mao<sup>1</sup></span
+            ><span>Qi Li<sup>1</sup></span
+            ><span>Vivek Yadav<sup>1</sup></span
+            ><span>Farah Kassim<sup>1</sup></span
+            ><span>Mikel Zuniga<sup>1</sup></span>
+          </div>
+          <div class="affil">
+            <span class="science"
+              ><sup>1</sup
+              ><img src="assets/amazon-science.svg" width="139" height="26" alt="Amazon Science"
+            /></span>
+            <!-- Dartmouth wordmark from https://assets.engineering.dartmouth.edu/production/images/Dartmouth_wordmark_RGB-p-800.png -->
+            <span class="college"
+              ><sup>2</sup
+              ><img src="assets/dartmouth-wordmark.png" width="800" height="84" alt="Dartmouth College"
+            /></span>
+          </div>
+          <div class="actions">
+            <a class="btn solid" href="assets/ReCAT.pdf" target="_blank" rel="noopener"
+              ><svg class="icon"><use href="#doc" /></svg>Read paper<svg class="icon ext">
+                <use href="#external" /></svg
+            ></a>
+            <button class="btn watch">
+              <svg class="icon"><use href="#play" /></svg>Watch video <small>2:32</small>
+            </button>
+          </div>
+        </div>
+        <div class="teaser">
+          <div class="split" id="heroCompare" style="--split: 50%">
+            <img
+              class="after"
+              alt="ReCAT output"
+              src="assets/examples/hps_bears_after.jpg"
+              fetchpriority="high"
+            />
+            <img
+              class="before"
+              alt="Base model output"
+              src="assets/examples/hps_bears_before.jpg"
+              fetchpriority="high"
+            />
+            <div class="img-badge base">Base model</div>
+            <div class="img-badge ours">ReCAT</div>
+            <div class="seam">
+              <span
+                ><svg class="icon"><use href="#drag" /></svg
+              ></span>
+            </div>
+            <input
+              class="drag"
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+              aria-label="Compare base model on the left with ReCAT on the right"
+            />
+          </div>
+          <div class="slide-controls">
+            <div class="thumbs" aria-label="Choose an example"></div>
+            <div class="arrows">
+              <button class="round prev" aria-label="Previous example">
+                <svg class="icon flip"><use href="#right" /></svg></button
+              ><button class="round next" aria-label="Next example">
+                <svg class="icon"><use href="#right" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="band">
+        <div class="wrap highlights">
+          <div>
+            <strong>78 <i>ms</i></strong
+            ><span>Added latency for 30 updates <br />on SANA-1.5 · NVIDIA A10G</span>
+          </div>
+          <div>
+            <strong>12<span>/</span>12</strong
+            ><span>Model–reward pairs improved <br />through 30 refinement steps</span>
+          </div>
+          <div>
+            <strong>2<span>≈</span>33</strong
+            ><span>Refined vs. base samples for <br />similar aesthetic gain on FLUX.2-klein</span>
+          </div>
+        </div>
+      </div>
+      <section id="method" class="wrap section">
+        <div class="label">01 &nbsp;/&nbsp; Method</div>
+        <h2>Where should extra compute go?</h2>
+        <p class="deck">
+          One option is to generate several images and keep the best. ReCAT spends compute inside a single
+          generation, while the model can still change what it draws.
+        </p>
+        <div class="method-grid">
+          <div class="matrix">
+            <div></div>
+            <b>Parallel</b><b>Sequential</b> <b>Finish<br />many</b
+            ><button data-method="0">Best-of-N</button><button data-method="1">ReNO</button>
+            <b>Finish<br />one</b><button data-method="2">Early pruning</button
+            ><button data-method="3" aria-pressed="true">ReCAT</button>
+          </div>
+          <div class="explain" aria-live="polite">
+            <div class="caption">Figure 1 · Test-time scaling</div>
+            <h3 id="methodName"></h3>
+            <p id="methodText"></p>
+            <div id="methodArt"></div>
+          </div>
+        </div>
+        <div class="learning">
+          <article>
+            <h3>Learn a direction</h3>
+            <p>
+              <b>Reward-Ascent Matching (RAM)</b> compares 48 seeds for the same prompt. It learns which
+              changes in the hidden state predict higher final rewards. This even works for a score like
+              JPEG file size.
+            </p>
+          </article>
+          <article>
+            <h3>Calibrate along the path</h3>
+            <p>
+              <b>Reward-Flow Calibration (RFC)</b> follows the controller’s own updates. At visited
+              states, it tries a small step in each direction and uses the two resulting scores to keep or
+              flip the predicted direction.
+            </p>
+          </article>
+        </div>
+        <details>
+          <summary>Read the full abstract</summary>
+          <p id="abstract"></p>
+        </details>
+      </section>
+      <section id="demo" class="dark">
+        <div class="wrap section">
+          <div class="label">02 &nbsp;/&nbsp; Interactive demo</div>
+          <h2>What happens after 30 steps?</h2>
+          <p class="deck">
+            Drag the slider to compare two runs with the same prompt and seed. Only one controller
+            received the 30-step calibration.
+          </p>
+          <div class="unroll">
+            <div class="control">
+              <div class="caption">SANA-1.5 &nbsp; / &nbsp; Aesthetic</div>
+              <blockquote>“A giraffe next to a stone fence staring off into the distance.”</blockquote>
+              <div class="count">
+                <output id="step" for="steps">K = 30</output
+                ><button class="btn" id="run">
+                  <svg class="icon"><use href="#play" /></svg><span>Play steps</span>
+                </button>
+              </div>
+              <input id="steps" type="range" min="0" max="109" value="30" aria-label="Refinement steps" />
+              <div class="ticks">
+                <button data-k="0">0</button><button data-k="30">30</button><button data-k="55">55</button
+                ><button data-k="109">109</button>
+              </div>
+              <p id="stageNote"></p>
+            </div>
+            <div class="pair">
+              <figure>
+                <div class="tile ram" role="img" aria-label="Uncalibrated giraffe sample"></div>
+                <figcaption><span>RAM only</span><b>Uncalibrated</b></figcaption>
+              </figure>
+              <figure>
+                <div class="tile rfc" role="img" aria-label="Calibrated giraffe sample"></div>
+                <figcaption><span>RAM + RFC</span><b>Calibrated</b></figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="footnote">
+            Figures 6–7 &nbsp;·&nbsp; Precomputed outputs for one example. The main evaluation uses K =
+            30.
+          </div>
+        </div>
+      </section>
+      <section id="results" class="wrap section">
+        <div class="label">03 &nbsp;/&nbsp; Results</div>
+        <h2>More steps, different outcomes.</h2>
+        <p class="deck">
+          Through K = 30, mean gains rise for all three models and four rewards. The step size stays
+          fixed, so extra updates can reach states outside the calibration range. From 30 to 50, aesthetic
+          gain drops on SANA-1.5 but rises on SD3.5-Medium.
+        </p>
+        <div class="chart-section">
+          <div class="row">
+            <h3>Gain over the frozen generator</h3>
+            <label class="select"
+              >Reward
+              <select id="reward" aria-label="Choose reward"></select
+            ></label>
+          </div>
+          <div id="legend"></div>
+          <div id="plot"></div>
+          <div id="values"></div>
+          <div class="footnote">
+            Figure 5 · Paired normalized gain (Δ/σ) on 500 held-out MS-COCO prompts. Each model and reward
+            has its own controller.
+          </div>
+        </div>
+        <div class="row res-head">
+          <h3>How much time does refinement add?</h3>
+          <label class="select"
+            >Model
+            <select id="model" aria-label="Choose model"></select
+          ></label>
+        </div>
+        <div id="modelSummary"></div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Added time</th>
+                <th>ImageReward</th>
+                <th>Aesthetic</th>
+                <th>HPSv2</th>
+                <th>PickScore</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="footnote">
+          Table 1 · NVIDIA A10G · K = 30 for ReCAT. Scores are normalized gains. Higher is better.
+        </div>
+        <div class="learning">
+          <article>
+            <h3>Refine, then select</h3>
+            <p>
+              On FLUX.2-klein, selecting the better of two refined images yields an aesthetic gain of
+              +1.727σ, close to +1.714σ for the best of 33 baseline images. Across all three models, nine
+              refined candidates outperform 48 baseline candidates on this metric.
+            </p>
+            <a href="assets/ReCAT.pdf#page=23" target="_blank" rel="noopener">Tables 4 and 5 ↗</a>
+          </article>
+          <article>
+            <h3>Does the gain transfer?</h3>
+            <p>
+              When the controller trained on ImageReward, HPSv2 or PickScore, scores on other metrics rose
+              in 26 of 27 comparisons across the three models. This count excludes controllers trained on
+              aesthetics alone.
+            </p>
+            <a href="assets/ReCAT.pdf#page=26" target="_blank" rel="noopener">Table 8 ↗</a>
+          </article>
+        </div>
+      </section>
+      <section id="gallery" class="wrap section">
+        <div class="label">04 &nbsp;/&nbsp; Gallery</div>
+        <h2>Same prompt, one generation.</h2>
+        <p class="deck">Each pair uses the same prompt. Select a pair to enlarge it.</p>
+        <div id="filters" role="group" aria-label="Filter by training reward"></div>
+        <div id="cards"></div>
+        <div class="footnote">
+          Figure 2 · Selected examples from the paper. Each comparison identifies its training reward.
+        </div>
+      </section>
+    </main>
+    <footer class="wrap row">
+      <a class="brand" href="#top"><img src="mark.svg" width="28" alt="" />ReCAT</a
+      ><a href="#top">Back to top ↑</a>
+    </footer>
+    <dialog id="movie" aria-label="ReCAT video explainer">
+      <div class="movie-inner">
+        <div class="row">
+          <div class="lang">
+            <button data-lang="en" aria-pressed="true">English</button
+            ><button data-lang="zh">中文</button>
+          </div>
+          <button class="round close" aria-label="Close video">
+            <svg class="icon"><use href="#close" /></svg>
+          </button>
+        </div>
+        <video controls playsinline preload="none" src="assets/recat.mp4"></video>
+      </div>
+    </dialog>
+    <dialog id="viewer" aria-label="Image comparison">
+      <div class="view-inner">
+        <div class="row">
+          <div class="caption" id="rewardName"></div>
+          <div class="arrows">
+            <button class="round prev" aria-label="Previous image">
+              <svg class="icon flip"><use href="#right" /></svg></button
+            ><button class="round next" aria-label="Next image">
+              <svg class="icon"><use href="#right" /></svg>
+            </button>
+          </div>
+          <button class="round close" aria-label="Close gallery">
+            <svg class="icon"><use href="#close" /></svg>
+          </button>
+        </div>
+        <div class="pair">
+          <figure>
+            <img alt="Base model" />
+            <figcaption>Base model</figcaption>
+          </figure>
+          <figure>
+            <img alt="ReCAT" />
+            <figcaption>ReCAT</figcaption>
+          </figure>
+        </div>
+        <p id="prompt"></p>
+      </div>
+    </dialog>
+  </body>
+</html>

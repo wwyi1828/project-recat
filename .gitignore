@@ -1,0 +1,12 @@
+# Local operating system and editor files
+.DS_Store
+._*
+*.swp
+*~
+.idea/
+.vscode/
+
+# Local dependencies and generated artifacts
+node_modules/
+.cache/
+*.log
