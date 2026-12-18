@@ -1746,18 +1746,6 @@ dialog::backdrop {
   background: var(--accent);
 }
 .update {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.update button {
-  color: var(--link);
-  font-weight: 620;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.update b {
   font-variant-numeric: tabular-nums;
   font-weight: 620;
   color: var(--link);

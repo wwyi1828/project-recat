@@ -262,7 +262,7 @@ function setupMethodFigure() {
       tile(86, 42, 1650) +
       track("M97 42H137", 1900, 3300) +
       arrow(118, 42, 2600) +
-      tile(148, 42, 3300),
+      tile(148, 42, 3300, "#ff6200"),
   );
   // Early pruning stops two trajectories before finishing the survivor.
   draw(
@@ -357,7 +357,7 @@ function setupDenoisingCycle() {
     function advance() {
       paint(step, k);
       if (step === 20) {
-        if (!reduceMotion.matches) timer = setTimeout(restart, 2400);
+        timer = setTimeout(restart, 2400);
       } else if (step === 4 && k < 30) {
         k++;
         timer = setTimeout(advance, 100);
@@ -372,7 +372,6 @@ function setupDenoisingCycle() {
     clearTimeout(timer);
     paint(4, 30);
   }
-  $("#replayCycle").onclick = restart;
   playWhenVisible($(".cycle"), restart, stop);
 }
 setupDenoisingCycle();
