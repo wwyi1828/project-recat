@@ -222,6 +222,7 @@ function setupMethodFigure() {
   const resume = 2800;
   const finish = 3500;
   const period = 4900;
+  const timing = { duration: period * 1.5, iterations: Infinity };
   const matrix = $(".matrix");
   const cards = all(".method", matrix);
 
@@ -290,25 +291,46 @@ function setupMethodFigure() {
       tile(150, 63, finish, "#ff6200"),
   );
 
-  // Hold each completed stage until the diagrams restart together.
-  function animate(node, property, from, to, start, end) {
-    node.animate(
-      { [property]: [from, from, to, to], offset: [0, start / period, end / period, 1] },
-      { duration: period, iterations: Infinity },
-    );
-  }
+  // Fade the completed drawings back to their tracks before the next pass.
+  const fadeOut = { offset: 0.93, opacity: 1, easing: "ease-in-out" };
   const loop = $("#controllerLoop");
   loop.style.transformOrigin = "86px 30px";
   function play() {
     for (const node of all("[data-trace]", matrix)) {
       const [start, end] = node.dataset.trace.split(",").map(Number);
-      animate(node, "strokeDashoffset", 1, 0, start, end);
+      node.animate(
+        [
+          { offset: 0, strokeDashoffset: 1, opacity: 1 },
+          { offset: start / period, strokeDashoffset: 1 },
+          { offset: end / period, strokeDashoffset: 0 },
+          fadeOut,
+          { offset: 1, strokeDashoffset: 0, opacity: 0 },
+        ],
+        timing,
+      );
     }
     for (const node of all("[data-appear]", matrix)) {
       const start = Number(node.dataset.appear);
-      animate(node, "opacity", 0, 1, start, start + 220);
+      node.animate(
+        [
+          { offset: 0, opacity: 0 },
+          { offset: start / period, opacity: 0, easing: "ease-out" },
+          { offset: (start + 220) / period, opacity: 1 },
+          fadeOut,
+          { offset: 1, opacity: 0 },
+        ],
+        timing,
+      );
     }
-    animate(loop, "transform", "rotate(0deg)", "rotate(1080deg)", pause, resume);
+    loop.animate(
+      [
+        { offset: 0, transform: "rotate(0deg)" },
+        { offset: pause / period, transform: "rotate(0deg)", easing: "cubic-bezier(.33,.12,.67,.88)" },
+        { offset: resume / period, transform: "rotate(720deg)" },
+        { offset: 1, transform: "rotate(720deg)" },
+      ],
+      timing,
+    );
   }
   function stop() {
     matrix.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
