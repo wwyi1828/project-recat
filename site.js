@@ -51,6 +51,7 @@ const samples = [
 const slider = $(".drag"),
   compare = $("#heroCompare");
 const thumbs = $(".thumbs");
+const batchSize = 5;
 function splitAt(n) {
   slider.value = n;
   compare.style.setProperty("--split", n + "%");
@@ -66,12 +67,17 @@ let heroIndex = 0;
 function showSample(index) {
   heroIndex = (index + samples.length) % samples.length;
   const data = samples[heroIndex];
+  const batchStart = Math.floor(heroIndex / batchSize) * batchSize;
   for (const key of ["before", "after"]) {
     const img = $("." + key, compare);
     img.src = data[key];
     img.alt = (key === "before" ? "Base model. " : "ReCAT. ") + data.prompt;
   }
-  all("button", thumbs).forEach((b, i) => b.setAttribute("aria-pressed", String(i === heroIndex)));
+  all("button", thumbs).forEach((b, i) => {
+    b.hidden = i < batchStart || i >= batchStart + batchSize;
+    b.setAttribute("aria-pressed", String(i === heroIndex));
+  });
+  $("#casePosition").textContent = `${heroIndex + 1} / ${samples.length}`;
   splitAt(50);
 }
 samples.forEach((data, i) => {
@@ -84,6 +90,35 @@ samples.forEach((data, i) => {
 });
 $(".teaser .next").onclick = () => showSample(heroIndex + 1);
 $(".teaser .prev").onclick = () => showSample(heroIndex - 1);
+
+// Swiping the thumbnail strip moves between batches without using the image comparison slider.
+let swipeStart;
+let suppressThumbnailClick = false;
+thumbs.addEventListener("pointerdown", (event) => {
+  suppressThumbnailClick = false;
+  if (event.pointerType !== "mouse") swipeStart = { x: event.clientX, y: event.clientY };
+});
+thumbs.addEventListener("pointercancel", () => {
+  swipeStart = undefined;
+});
+thumbs.addEventListener("pointerup", (event) => {
+  if (!swipeStart) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  swipeStart = undefined;
+  if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+  suppressThumbnailClick = true;
+  const batchCount = Math.ceil(samples.length / batchSize);
+  const batch = Math.floor(heroIndex / batchSize);
+  const nextBatch = (batch + (dx < 0 ? 1 : -1) + batchCount) % batchCount;
+  showSample(nextBatch * batchSize);
+});
+thumbs.addEventListener("click", (event) => {
+  if (!suppressThumbnailClick || event.detail === 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  suppressThumbnailClick = false;
+}, true);
 showSample(0);
 new ResizeObserver(() => splitAt(+slider.value)).observe(compare);
 

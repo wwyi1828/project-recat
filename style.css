@@ -467,6 +467,7 @@ small {
   outline-offset: 3px;
 }
 .slide-controls {
+  position: relative;
   margin: 20px 3px 3px;
   gap: 10px;
 }
@@ -476,8 +477,10 @@ small {
   gap: clamp(10px, 1vw, 16px);
   flex: 1;
   min-width: 0;
+  touch-action: pan-y;
 }
 .thumbs button {
+  touch-action: pan-y;
   width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
@@ -498,6 +501,11 @@ small {
 }
 .arrows {
   gap: 10px;
+}
+.case-position {
+  color: var(--muted);
+  font: 12px var(--mono);
+  white-space: nowrap;
 }
 .band {
   background: var(--peach);
@@ -1547,18 +1555,19 @@ dialog::backdrop {
     right: 12px;
   }
   .thumbs {
-    gap: 10px;
+    gap: 8px;
   }
   .thumbs button {
     border-radius: 6px;
   }
-  .slide-controls > .arrows {
-    flex-direction: column;
-    gap: 8px;
+  .case-position {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    font-size: 11px;
   }
-  .slide-controls > .arrows .round {
-    width: 40px;
-    height: 40px;
+  .slide-controls {
+    margin-bottom: 20px;
   }
   .highlights > div > span {
     font-size: 12px;
