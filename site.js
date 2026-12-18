@@ -41,6 +41,8 @@ const samples = [
   ["ps_crosswalk", "Crosswalk", "A young man walking across a street at a crosswalk."],
   ["hps_wine", "Wine glasses", "Two men holding wine glasses posing for a photo."],
   ["ps_caps", "Dugout", "Many caps and gloves sit in front of the players in a baseball dugout."],
+  ["ir_stop", "Stop sign", "A close-up of the stop sign and two street signs."],
+  ["ir_selfie", "Mirror selfie", "A man sitting in a room taking a selfie in a mirror."],
 ].map(([slug, title, prompt]) => ({
   title,
   prompt,
@@ -378,11 +380,16 @@ setupDenoisingCycle();
 
 // Both source sheets are 1800 × 2288. Each 178 px sample starts 29 px below its row header.
 const steps = $("#steps"),
+  stepTicks = all("[data-k]"),
   play = $("#run");
 let timer = null;
 function setStep(k) {
   steps.value = k;
   $("#step").textContent = "K = " + k;
+  for (const tick of stepTicks) {
+    if (+tick.dataset.k === k) tick.setAttribute("aria-current", "step");
+    else tick.removeAttribute("aria-current");
+  }
   const x = 1 + (k % 10) * 180,
     y = 29 + Math.floor(k / 10) * 208;
   for (const tile of all(".tile")) {
@@ -412,7 +419,7 @@ steps.oninput = () => {
   setStep(+steps.value);
   stop();
 };
-all("[data-k]").forEach((b) => {
+stepTicks.forEach((b) => {
   b.style.left = (+b.dataset.k / 109) * 100 + "%";
   b.onclick = () => {
     setStep(+b.dataset.k);
@@ -434,7 +441,7 @@ play.onclick = () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
 });
-setStep(30);
+setStep(+steps.defaultValue);
 
 const models = paper.models.map((m) => m.id);
 const { series, ks } = paper.curves;

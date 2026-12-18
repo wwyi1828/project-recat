@@ -769,9 +769,13 @@ blockquote {
   transform: translateX(-100%);
   text-align: right;
 }
-.ticks button:hover,
-.ticks button:nth-child(2) {
+.ticks button[aria-current="step"] {
   color: #ffab73;
+}
+@media (hover: hover) {
+  .ticks button:hover {
+    color: #ffab73;
+  }
 }
 #stageNote {
   margin-top: 14px;

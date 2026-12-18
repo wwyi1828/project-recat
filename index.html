@@ -14,9 +14,9 @@
     <link rel="preload" href="assets/fonts/open-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=method-output" />
+    <link rel="stylesheet" href="style.css?v=demo-step" />
     <script defer src="paper-data.js"></script>
-    <script defer src="site.js?v=method-output"></script>
+    <script defer src="site.js?v=figure2-all"></script>
   </head>
   <body id="top">
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -226,12 +226,12 @@
               <div class="caption">SANA-1.5 &nbsp; / &nbsp; Aesthetic</div>
               <blockquote>“A giraffe next to a stone fence staring off into the distance.”</blockquote>
               <div class="count">
-                <output id="step" for="steps">K = 30</output
+                <output id="step" for="steps">K = 0</output
                 ><button class="btn" id="run">
                   <svg class="icon"><use href="#play" /></svg><span>Play steps</span>
                 </button>
               </div>
-              <input id="steps" type="range" min="0" max="109" value="30" aria-label="Refinement steps" />
+              <input id="steps" type="range" min="0" max="109" value="0" aria-label="Refinement steps" />
               <div class="ticks">
                 <button data-k="0">0</button><button data-k="30">30</button><button data-k="55">55</button
                 ><button data-k="109">109</button>
@@ -333,7 +333,7 @@
         <div id="filters" role="group" aria-label="Filter by training reward"></div>
         <div id="cards"></div>
         <div class="footnote">
-          Figure 2 · Selected examples from the paper. Each comparison identifies its training reward.
+          Figure 2 · All 12 comparisons from the paper, three per training reward.
         </div>
       </section>
     </main>
